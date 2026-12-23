@@ -51,6 +51,13 @@ NAMED_FEED = 0.9
 # OCP pipeline still plays (its min_score of 50)
 BROWSE = 0.5
 
+# a news request, and one that names nothing else than news, a language or the world
+NEWS_REQUEST = 0.6
+CLEAR_NEWS_REQUEST = 0.75
+
+# a feed that the request names; a song with the same title gets 0.9
+NAMED = 0.95
+
 # default feed per language (ported from ovos-skill-news)
 LANG_DEFAULTS = {
     "pt-PT": "RTP", "es-ES": "RNE", "ca-ES": "CCMA", "en-GB": "BBC",
@@ -174,19 +181,20 @@ class NewsMediaProvider(MediaProvider):
                     for voc in ("world_news", "global"))
         wants_news = wants_news or world or self._locale.voc_match(title, "news", lang)
         asked = self._asked_langs(title, lang)
+        only_news = not self._locale.remove_voc(title, "news", lang).strip()
+        base = CLEAR_NEWS_REQUEST if world or asked or only_news else NEWS_REQUEST
 
         found: Dict[str, Tuple[dict, float]] = {}
         for target in asked or [own]:
             feeds = self._read_db([target], world_only=world) or self._read_db([target])
             for entry in feeds if wants_news else []:
-                score = self._score("", entry, [target], region, base=0.6)
+                score = self._score("", entry, [target], region, base=base)
                 if standardize_lang_tag(entry["lang"]) == target:
                     score += 0.05
                 found[entry["uri"]] = (entry, score)
         for entry in self._read_db([own, *asked]):
             if self._name_score(title, entry) >= NAMED_FEED:
-                # the name decides, so the language of the feed costs nothing
-                found[entry["uri"]] = (entry, self._score(title, entry, [entry["lang"]], region))
+                found[entry["uri"]] = (entry, NAMED)
         return list(found.values())
 
     @staticmethod
