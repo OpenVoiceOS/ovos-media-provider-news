@@ -27,6 +27,7 @@ dependencies = [
     "langcodes",
     "ovos-ocp-rss-plugin>=0.1.2",
     "ovos-ocp-news-plugin>=0.1.2",
+    "ovos-spec-tools>=0.4.0a1",
 ]
 
 [project.optional-dependencies]
@@ -43,7 +44,7 @@ news = "ovos_media_provider_news:NewsMediaProvider"
 packages = ["ovos_media_provider_news"]
 
 [tool.setuptools.package-data]
-ovos_media_provider_news = ["News.json"]
+ovos_media_provider_news = ["News.json", "locale/*/*.voc"]
 
 [tool.setuptools.dynamic]
 version = { attr = "ovos_media_provider_news.version.__version__" }

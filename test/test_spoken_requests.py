@@ -1,0 +1,55 @@
+"""Spoken requests against the bundled catalog (no network)."""
+import pytest
+from mediavocab import MediaType, ProgrammeFormat, Signals
+
+from ovos_media_provider_news import NewsMediaProvider
+
+
+def ask(title, lang, news=True):
+    signals = Signals(title=title, medium=MediaType.RADIO,
+                      programme_format=ProgrammeFormat.NEWS if news else None)
+    return [(r.extra["lang"], r.work.title)
+            for r in NewsMediaProvider().search(signals, lang=lang)]
+
+
+@pytest.mark.parametrize("lang,title,feed_lang,feed", [
+    ("en-US", "news in spanish", "es-ES", "RNE"),
+    ("en-US", "portuguese news", "pt-PT", "RTP"),
+    ("en-US", "portuguese", "pt-PT", "RTP"),
+    ("en-US", "catalan news", "ca-ES", "CCMA"),
+    ("en-US", "news", "en-US", "NPR"),
+    ("en-GB", "news", "en-GB", "BBC"),
+    ("pt-PT", "notícias em espanhol", "es-ES", "RNE"),
+    ("es-ES", "noticias en portugués", "pt-PT", "RTP"),
+    ("fr-FR", "nouvelles espagnoles", "es-ES", "RNE"),
+    ("de-DE", "die nachrichten aus portugal", "pt-PT", "RTP"),
+    ("gl-ES", "novas en catalán", "ca-ES", "CCMA"),
+    ("eu-ES", "katalan berriak", "ca-ES", "CCMA"),
+])
+def test_language_of_the_feed(lang, title, feed_lang, feed):
+    assert ask(title, lang)[0] == (feed_lang, feed)
+
+
+@pytest.mark.parametrize("lang,title", [
+    ("en-US", "world news"), ("en-US", "international news in spanish"),
+    ("pt-PT", "notícias do mundo"), ("es-ES", "noticias internacionales"),
+    ("de-DE", "weltnachrichten"), ("fr-FR", "actualités mondiales"),
+])
+def test_world_news(lang, title):
+    provider = NewsMediaProvider()
+    found = provider.search(Signals(title=title, medium=MediaType.RADIO), lang=lang)
+    assert found and all(r.extra["world_news"] for r in found)
+
+
+@pytest.mark.parametrize("title,feed", [
+    ("npr news", "NPR"), ("bbc news", "BBC"), ("france 24", "France24"), ("sky news", "SN"),
+])
+def test_named_feed_ranks_first(title, feed):
+    for news in (True, False):
+        assert ask(title, "en-US", news)[0][1] == feed
+
+
+@pytest.mark.parametrize("title", [
+    "metal detector", "tsf jazz radio", "radio paradise", "bbc radio 4", "soma fm", "bohemian rhapsody"])
+def test_other_radio_requests_get_nothing(title):
+    assert ask(title, "en-US", news=False) == []
