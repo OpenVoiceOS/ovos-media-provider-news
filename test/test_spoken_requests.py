@@ -53,3 +53,14 @@ def test_named_feed_ranks_first(title, feed):
     "metal detector", "tsf jazz radio", "radio paradise", "bbc radio 4", "soma fm", "bohemian rhapsody"])
 def test_other_radio_requests_get_nothing(title):
     assert ask(title, "en-US", news=False) == []
+
+
+def test_a_bare_radio_request_loses_to_any_radio_provider():
+    """Without a news format, "play the radio" and "play the news" look the same."""
+    provider = NewsMediaProvider()
+    bare = provider.search(Signals(medium=MediaType.RADIO), lang="en-US", region="US")
+    assert bare[0].work.title == "NPR"
+    assert {r.match_confidence for r in bare} == {0.5}  # the floor of the pipeline
+    news = provider.search(Signals(medium=MediaType.RADIO, programme_format=ProgrammeFormat.NEWS),
+                           lang="en-US")
+    assert news[0].work.title == "NPR" and news[0].match_confidence > 0.5

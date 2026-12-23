@@ -47,6 +47,10 @@ LANG_VOCS = {
 # how well a feed's name must match a request that does not ask for news
 NAMED_FEED = 0.9
 
+# confidence of a feed for a request without a title: the lowest one that the
+# OCP pipeline still plays (its min_score of 50)
+BROWSE = 0.5
+
 # default feed per language (ported from ovos-skill-news)
 LANG_DEFAULTS = {
     "pt-PT": "RTP", "es-ES": "RNE", "ca-ES": "CCMA", "en-GB": "BBC",
@@ -233,17 +237,18 @@ class NewsMediaProvider(MediaProvider):
         try:
             title = (signals.title or "").strip()
             target_langs = [standardize_lang_tag(lang)] if lang else []
+            wants_news = signals.programme_format == ProgrammeFormat.NEWS
             if title:
-                scored = self._search_title(
-                    title, lang, region,
-                    wants_news=signals.programme_format == ProgrammeFormat.NEWS)
+                scored = self._search_title(title, lang, region, wants_news)
             else:
-                scored = [(entry, self._score("", entry, target_langs, region, base=0.5))
+                scored = [(entry, self._score("", entry, target_langs, region, base=BROWSE))
                           for entry in self._read_db(target_langs)]
 
-            results = [self._entry_to_release(entry, score) for entry, score in scored]
-            results.sort(key=lambda r: r.match_confidence, reverse=True)
-            return results
+            scored.sort(key=lambda s: s[1], reverse=True)
+            if not title and not wants_news:
+                # can be "play the radio": any station of a radio provider wins
+                scored = [(entry, BROWSE) for entry, _ in scored]
+            return [self._entry_to_release(entry, score) for entry, score in scored]
         except Exception:
             LOG.exception("News search failed")
             return []
