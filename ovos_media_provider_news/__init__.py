@@ -14,14 +14,18 @@ This provider ports that catalog and matching logic: it ships the same
 ``News.json``, scores each feed against ``signals.title`` + ``lang`` + ``region``
 and returns one :class:`mediavocab.Release` per matching feed, preserving the
 original extractor-prefixed URI for the OCP playback layer to resolve.
+
+The words for "news", "world news" and the languages come from ``locale/``.
 """
 import json
 from os.path import dirname, join
-from typing import ClassVar, Dict, List, Optional, Set
+from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 from linguatag import closest_lang, standardize_lang
 from ovos_utils.log import LOG
 from ovos_utils.parse import MatchStrategy, match_one
+
+from ovos_spec_tools.resources import LocaleResources
 
 from mediavocab import MediaType, ProgrammeFormat, Release, Signals, StreamMode, Work
 
@@ -30,6 +34,28 @@ from ovos_plugin_manager.templates.media_provider import MediaProvider
 from ovos_media_provider_news.version import __version__  # noqa: F401
 
 NEWS_DB = join(dirname(__file__), "News.json")
+
+# the .voc file with the names of a language ("Spanish") -> its feeds
+LANG_VOCS = {
+    "ca": "ca-ES", "de": "de-DE", "en": "en-US", "en_au": "en-AU",
+    "en_gb": "en-GB", "en_us": "en-US", "es": "es-ES", "fi": "fi-FI",
+    "fr": "fr-FR", "it": "it-IT", "nl": "nl-NL", "pt_pt": "pt-PT",
+    "ru": "ru-RU", "sv": "sv-SE",
+}
+
+# how well a feed's name must match a request that does not ask for news
+NAMED_FEED = 0.9
+
+# confidence of a feed for a request without a title: the lowest one that the
+# OCP pipeline still plays (its min_score of 50)
+BROWSE = 0.5
+
+# a news request, and one that names nothing else than news, a language or the world
+NEWS_REQUEST = 0.6
+CLEAR_NEWS_REQUEST = 0.75
+
+# a feed that the request names; a song with the same title gets 0.9
+NAMED = 0.95
 
 # default feed per language (ported from ovos-skill-news)
 LANG_DEFAULTS = {
@@ -53,6 +79,7 @@ class NewsMediaProvider(MediaProvider):
         super().__init__(config)
         self.default_feed: Optional[str] = self.config.get("default_feed")
         self._archive: Optional[Dict] = None
+        self._locale = LocaleResources(join(dirname(__file__), "locale"))
 
     @property
     def archive(self) -> Dict:
@@ -88,6 +115,13 @@ class NewsMediaProvider(MediaProvider):
         return entries
 
     @staticmethod
+    def _name_score(title: str, entry: dict) -> float:
+        """How well ``title`` matches a name of the feed, 0.0-1.0, in any letter case."""
+        names = entry.get("aliases") or [entry["title"]]
+        return match_one(title.lower(), [n.lower() for n in names],
+                         strategy=MatchStrategy.TOKEN_SORT_RATIO)[1]
+
+    @staticmethod
     def _score(title: str, entry: dict, target_langs: List[str],
                region: Optional[str], base: float = 0.0) -> float:
         """Relevance 0.0-1.0 for a feed (ported from the skill scorer).
@@ -109,10 +143,7 @@ class NewsMediaProvider(MediaProvider):
                 score += 0.05
             return max(0.0, min(score, 1.0))
 
-        _, alias_score = match_one(
-            title,
-            entry.get("aliases") or [entry["title"]],
-            strategy=MatchStrategy.TOKEN_SORT_RATIO)
+        alias_score = NewsMediaProvider._name_score(title, entry)
         score += alias_score * 0.5
 
         entry_lang = standardize_lang(entry["lang"], macro=True)
@@ -129,6 +160,40 @@ class NewsMediaProvider(MediaProvider):
         if entry.get("is_default"):
             score += 0.10
         return max(0.0, min(score, 1.0))
+
+    def _asked_langs(self, title: str, lang: str) -> List[str]:
+        """The languages of the feeds that ``title`` asks for: "news in spanish" -> es-ES."""
+        return [feeds for voc, feeds in LANG_VOCS.items()
+                if self._locale.voc_match(title, voc, lang)]
+
+    def _search_title(self, title: str, lang: str, region: Optional[str],
+                      wants_news: bool) -> List[Tuple[dict, float]]:
+        """The feeds for a spoken request, scored.
+
+        A news request gets every feed of the language that it asks for, or
+        of ``lang``; a feed that it names scores higher. Any other request
+        gets only a feed that it names.
+        """
+        own = standardize_lang(lang, macro=True)
+        world = any(self._locale.voc_match(title, voc, lang)
+                    for voc in ("world_news", "global"))
+        wants_news = wants_news or world or self._locale.voc_match(title, "news", lang)
+        asked = self._asked_langs(title, lang)
+        only_news = not self._locale.remove_voc(title, "news", lang).strip()
+        base = CLEAR_NEWS_REQUEST if world or asked or only_news else NEWS_REQUEST
+
+        found: Dict[str, Tuple[dict, float]] = {}
+        for target in asked or [own]:
+            feeds = self._read_db([target], world_only=world) or self._read_db([target])
+            for entry in feeds if wants_news else []:
+                score = self._score("", entry, [target], region, base=base)
+                if standardize_lang(entry["lang"], macro=True) == target:
+                    score += 0.05
+                found[entry["uri"]] = (entry, score)
+        for entry in self._read_db([own, *asked]):
+            if self._name_score(title, entry) >= NAMED_FEED:
+                found[entry["uri"]] = (entry, NAMED)
+        return list(found.values())
 
     @staticmethod
     def _entry_to_release(entry: dict, score: float) -> Release:
@@ -163,11 +228,13 @@ class NewsMediaProvider(MediaProvider):
         ``region`` and return one :class:`Release` per matching feed, ranked by
         confidence.
 
-        A bare NEWS request (no title) browses the catalog (default feeds
-        float to the top, at the browse-convention confidence, ~0.5).
+        A request without a title browses the catalog (default feeds
+        float to the top, at the browse-convention confidence, ~0.5). A
+        request with one is served by :meth:`_search_title`.
         A query naming a concrete media type outside ``SERVED_MEDIA`` (e.g.
         MUSIC) cannot be served by this provider and returns ``[]`` — a
-        query with no type (GENERIC/unset) may still legitimately get news.
+        query with no type (GENERIC/unset) may still legitimately get news,
+        when it has a title or the news format.
         Returns ``[]`` on failure.
         """
         medium = signals.medium
@@ -177,18 +244,20 @@ class NewsMediaProvider(MediaProvider):
         try:
             title = (signals.title or "").strip()
             target_langs = [standardize_lang(lang, macro=True)] if lang else []
-            base = 0.5 if not title else 0.0  # browse convention
+            wants_news = signals.programme_format == ProgrammeFormat.NEWS
+            if not title and not wants_news and medium in (None, MediaType.GENERIC):
+                return []  # "play a movie": nothing in it asks for news or radio
+            if title:
+                scored = self._search_title(title, lang, region, wants_news)
+            else:
+                scored = [(entry, self._score("", entry, target_langs, region, base=BROWSE))
+                          for entry in self._read_db(target_langs)]
 
-            results: List[Release] = []
-            for entry in self._read_db(target_langs):
-                score = self._score(title, entry, target_langs, region,
-                                    base=base)
-                if score < 0.5:
-                    continue
-                results.append(self._entry_to_release(entry, score))
-
-            results.sort(key=lambda r: r.match_confidence, reverse=True)
-            return results
+            scored.sort(key=lambda s: s[1], reverse=True)
+            if not title and not wants_news:
+                # can be "play the radio": any station of a radio provider wins
+                scored = [(entry, BROWSE) for entry, _ in scored]
+            return [self._entry_to_release(entry, score) for entry, score in scored]
         except Exception:
             LOG.exception("News search failed")
             return []

@@ -38,6 +38,15 @@ results = provider.search(Signals(title="play the news"), lang="en-us")
 A bare NEWS request with no title browses the catalog, and each language's default
 feed floats to the top. The call returns an empty list on failure.
 
+A request that asks for news gets the feeds of the language that it names, or of the
+request language: "news in spanish" and "noticias" both find RNE. "World news" gets
+only the world feeds of that language. A request that does not ask for news gets a feed
+only when it names one, such as "NPR". The words for "news", "world news" and the
+languages are in `locale/`, in 11 languages.
+
+A request asks for news when `signals.programme_format` is `NEWS` or when its title has
+one of those words.
+
 ## Routing
 
 | Axis | Value |
