@@ -1,9 +1,11 @@
 """Unit tests for NewsMediaProvider (bundled catalog, no network)."""
+import json
+from pathlib import Path
 from unittest.mock import patch
 
 from mediavocab import MediaType, Release, Signals, StreamMode
 
-from ovos_media_provider_news import NewsMediaProvider
+from ovos_media_provider_news import NEWS_DB, NewsMediaProvider
 
 _FAKE_DB = {
     "en-US": {
@@ -79,8 +81,29 @@ def test_search_by_name_returns_release_with_extractor_uri():
     assert top.work.title == "NPR"
     assert top.work.media_type == MediaType.RADIO
     assert top.uri.startswith("news//")
-    assert top.stream_mode == StreamMode.LIVE
+    assert top.stream_mode == StreamMode.ON_DEMAND
     assert 0.0 <= top.match_confidence <= 1.0
+
+
+def test_only_a_stream_without_an_end_is_continuous():
+    # a server that sends a length or a feed of episodes has an end
+    continuous = {
+        "https://crtvg-radiogalega-hls.flumotion.cloud/playlist.m3u8",
+        "https://icecast-rian.cdnvideo.ru/voicespa",
+        "https://rfienespagnol64k.ice.infomaniak.ch/rfienespagnol-64.mp3",
+        "https://rtva-live-radio.flumotion.com/rtva/rai.mp3",
+        "https://shoutcast.ccma.cat/ccma/catalunyainformacio.mp3",
+        "https://tunein.cdnstream1.com/3517_96.aac/playlist.m3u8",
+    }
+    feeds = [feed for feeds in json.loads(Path(NEWS_DB).read_text()).values()
+             for feed in feeds.values()]
+    assert len(feeds) == 70
+    for feed in feeds:
+        uri = feed["uri"]
+        expected = (StreamMode.CONTINUOUS
+                    if uri in continuous or uri.startswith("youtube.channel.live//")
+                    else StreamMode.ON_DEMAND)
+        assert NewsMediaProvider._entry_to_release(feed, 0.9).stream_mode == expected, uri
 
 
 def test_releases_tagged_as_news_programme_format():
