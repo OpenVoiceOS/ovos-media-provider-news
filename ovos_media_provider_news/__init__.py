@@ -233,7 +233,8 @@ class NewsMediaProvider(MediaProvider):
         request with one is served by :meth:`_search_title`.
         A query naming a concrete media type outside ``SERVED_MEDIA`` (e.g.
         MUSIC) cannot be served by this provider and returns ``[]`` — a
-        query with no type (GENERIC/unset) may still legitimately get news.
+        query with no type (GENERIC/unset) may still legitimately get news,
+        when it has a title or the news format.
         Returns ``[]`` on failure.
         """
         medium = signals.medium
@@ -244,6 +245,8 @@ class NewsMediaProvider(MediaProvider):
             title = (signals.title or "").strip()
             target_langs = [standardize_lang(lang, macro=True)] if lang else []
             wants_news = signals.programme_format == ProgrammeFormat.NEWS
+            if not title and not wants_news and medium in (None, MediaType.GENERIC):
+                return []  # "play a movie": nothing in it asks for news or radio
             if title:
                 scored = self._search_title(title, lang, region, wants_news)
             else:

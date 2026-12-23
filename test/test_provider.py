@@ -136,19 +136,10 @@ def test_radio_typed_query_returns_results():
     assert results
 
 
-def test_untyped_browse_returns_low_confidence_results():
-    """A bare browse (no title, no medium) still gets news, but at the
-    browse convention (~0.5), not inflated to a near-1.0 self-match."""
-    prov = _prov()
-    results = prov.search(Signals(), lang="en-us")
-    assert results
-    assert all(r.match_confidence <= 0.7 for r in results)
-
-
-def test_generic_medium_browse_returns_results():
-    prov = _prov()
-    results = prov.search(Signals(medium=MediaType.GENERIC), lang="en-us")
-    assert results
+def test_untyped_browse_returns_nothing():
+    """No title, no type and no news format: nothing in the request asks for news."""
+    for medium in (None, MediaType.GENERIC):
+        assert _prov().search(Signals(medium=medium), lang="en-us") == []
 
 
 def test_bare_portuguese_reads_the_portuguese_feeds():

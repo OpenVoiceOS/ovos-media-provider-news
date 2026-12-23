@@ -64,3 +64,16 @@ def test_a_bare_radio_request_loses_to_any_radio_provider():
     news = provider.search(Signals(medium=MediaType.RADIO, programme_format=ProgrammeFormat.NEWS),
                            lang="en-US")
     assert news[0].work.title == "NPR" and news[0].match_confidence > 0.5
+
+
+@pytest.mark.parametrize("medium", [None, MediaType.GENERIC])
+def test_a_request_that_names_nothing_gets_nothing(medium):
+    """The pipeline sends this for "play a movie" when no provider has movies."""
+    assert NewsMediaProvider().search(Signals(medium=medium), lang="en-US") == []
+    news = Signals(medium=medium, programme_format=ProgrammeFormat.NEWS)
+    assert NewsMediaProvider().search(news, lang="en-US")[0].work.title == "NPR"
+
+
+@pytest.mark.parametrize("title", ["het nieuws", "het laatste nieuws", "nieuws van de nos"])
+def test_dutch_news_without_the_news_format(title):
+    assert ask(title, "nl-NL", news=False)[0] == ("nl-NL", "NOS")
