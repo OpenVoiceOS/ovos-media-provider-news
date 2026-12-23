@@ -219,6 +219,11 @@ class NewsMediaProvider(MediaProvider):
             }.items() if v is not None},
         )
 
+    def known_names(self, lang: str) -> List[str]:
+        """The names of the feeds that a request in ``lang`` can play."""
+        feeds = self._read_db([standardize_lang(lang, macro=True)])
+        return [name for feed in feeds for name in feed.get("aliases") or [feed["title"]]]
+
     def search(self, signals: Signals, lang: str = "en-us", *,
                supported_playback_types: Optional[Set[str]] = None,
                blocked_genres: Optional[Set[str]] = None,

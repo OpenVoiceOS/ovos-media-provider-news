@@ -145,3 +145,12 @@ def test_untyped_browse_returns_nothing():
 def test_bare_portuguese_reads_the_portuguese_feeds():
     names = {cfg["uri"] for cfg in _prov()._read_db(["pt"])}
     assert names == {cfg["uri"] for cfg in _FAKE_DB["pt-PT"].values()}
+
+
+def test_known_names_are_the_feeds_of_the_language():
+    provider = NewsMediaProvider()
+    english = provider.known_names("en-US")
+    assert "Associated Press" in english
+    assert "Associated Press" not in provider.known_names("pt-PT")
+    assert all(provider.search(Signals(title=name), lang="pt-PT")
+               for name in provider.known_names("pt-PT"))
