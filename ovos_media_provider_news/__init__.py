@@ -19,8 +19,7 @@ import json
 from os.path import dirname, join
 from typing import ClassVar, Dict, List, Optional, Set
 
-from langcodes import closest_match
-from ovos_utils.lang import standardize_lang_tag
+from linguatag import closest_lang, standardize_lang
 from ovos_utils.log import LOG
 from ovos_utils.parse import MatchStrategy, match_one
 
@@ -71,10 +70,9 @@ class NewsMediaProvider(MediaProvider):
         """Yield feed configs filtered by language / world-vs-local flag."""
         entries: List[dict] = []
         for lang, feeds in self.archive.items():
-            std_lang = standardize_lang_tag(lang)
+            std_lang = standardize_lang(lang, macro=True)
             if target_langs:
-                lang_score = closest_match(std_lang, target_langs)[-1]
-                if lang_score > 10:
+                if closest_lang(std_lang, target_langs) is None:
                     continue
             default_feed = self.default_feed or LANG_DEFAULTS.get(lang)
             for feed, cfg in feeds.items():
@@ -101,8 +99,8 @@ class NewsMediaProvider(MediaProvider):
         """
         score = base
         if not title:
-            entry_lang = standardize_lang_tag(entry["lang"])
-            entry_langs = {standardize_lang_tag(l)
+            entry_lang = standardize_lang(entry["lang"], macro=True)
+            entry_langs = {standardize_lang(l, macro=True)
                            for l in entry.get("secondary_langs", [])}
             entry_langs.add(entry_lang)
             if region and any(l.endswith(f"-{region.lower()}") for l in entry_langs):
@@ -117,8 +115,8 @@ class NewsMediaProvider(MediaProvider):
             strategy=MatchStrategy.TOKEN_SORT_RATIO)
         score += alias_score * 0.5
 
-        entry_lang = standardize_lang_tag(entry["lang"])
-        entry_langs = {standardize_lang_tag(l)
+        entry_lang = standardize_lang(entry["lang"], macro=True)
+        entry_langs = {standardize_lang(l, macro=True)
                        for l in entry.get("secondary_langs", [])}
         entry_langs.add(entry_lang)
         if target_langs:
@@ -178,7 +176,7 @@ class NewsMediaProvider(MediaProvider):
             return []
         try:
             title = (signals.title or "").strip()
-            target_langs = [standardize_lang_tag(lang)] if lang else []
+            target_langs = [standardize_lang(lang, macro=True)] if lang else []
             base = 0.5 if not title else 0.0  # browse convention
 
             results: List[Release] = []

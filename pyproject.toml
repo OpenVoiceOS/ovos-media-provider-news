@@ -24,7 +24,7 @@ dependencies = [
     "mediavocab>=1.0.0",
     "ovos-plugin-manager>=2.8.0a1",
     "ovos-utils>=0.3.5",
-    "langcodes",
+    "linguatag>=7.5.13a1",
     "ovos-ocp-rss-plugin>=0.1.2",
     "ovos-ocp-news-plugin>=0.1.2",
 ]
