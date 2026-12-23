@@ -149,3 +149,8 @@ def test_generic_medium_browse_returns_results():
     prov = _prov()
     results = prov.search(Signals(medium=MediaType.GENERIC), lang="en-us")
     assert results
+
+
+def test_bare_portuguese_reads_the_portuguese_feeds():
+    names = {cfg["uri"] for cfg in _prov()._read_db(["pt"])}
+    assert names == {cfg["uri"] for cfg in _FAKE_DB["pt-PT"].values()}
