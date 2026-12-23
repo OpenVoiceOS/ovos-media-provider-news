@@ -21,8 +21,7 @@ import json
 from os.path import dirname, join
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
-from langcodes import closest_match
-from ovos_utils.lang import standardize_lang_tag
+from linguatag import closest_lang, standardize_lang
 from ovos_utils.log import LOG
 from ovos_utils.parse import MatchStrategy, match_one
 
@@ -98,10 +97,9 @@ class NewsMediaProvider(MediaProvider):
         """Yield feed configs filtered by language / world-vs-local flag."""
         entries: List[dict] = []
         for lang, feeds in self.archive.items():
-            std_lang = standardize_lang_tag(lang)
+            std_lang = standardize_lang(lang, macro=True)
             if target_langs:
-                lang_score = closest_match(std_lang, target_langs)[-1]
-                if lang_score > 10:
+                if closest_lang(std_lang, target_langs) is None:
                     continue
             default_feed = self.default_feed or LANG_DEFAULTS.get(lang)
             for feed, cfg in feeds.items():
@@ -135,8 +133,8 @@ class NewsMediaProvider(MediaProvider):
         """
         score = base
         if not title:
-            entry_lang = standardize_lang_tag(entry["lang"])
-            entry_langs = {standardize_lang_tag(l)
+            entry_lang = standardize_lang(entry["lang"], macro=True)
+            entry_langs = {standardize_lang(l, macro=True)
                            for l in entry.get("secondary_langs", [])}
             entry_langs.add(entry_lang)
             if region and any(l.endswith(f"-{region.lower()}") for l in entry_langs):
@@ -148,8 +146,8 @@ class NewsMediaProvider(MediaProvider):
         alias_score = NewsMediaProvider._name_score(title, entry)
         score += alias_score * 0.5
 
-        entry_lang = standardize_lang_tag(entry["lang"])
-        entry_langs = {standardize_lang_tag(l)
+        entry_lang = standardize_lang(entry["lang"], macro=True)
+        entry_langs = {standardize_lang(l, macro=True)
                        for l in entry.get("secondary_langs", [])}
         entry_langs.add(entry_lang)
         if target_langs:
@@ -176,7 +174,7 @@ class NewsMediaProvider(MediaProvider):
         of ``lang``; a feed that it names scores higher. Any other request
         gets only a feed that it names.
         """
-        own = standardize_lang_tag(lang)
+        own = standardize_lang(lang, macro=True)
         world = any(self._locale.voc_match(title, voc, lang)
                     for voc in ("world_news", "global"))
         wants_news = wants_news or world or self._locale.voc_match(title, "news", lang)
@@ -189,7 +187,7 @@ class NewsMediaProvider(MediaProvider):
             feeds = self._read_db([target], world_only=world) or self._read_db([target])
             for entry in feeds if wants_news else []:
                 score = self._score("", entry, [target], region, base=base)
-                if standardize_lang_tag(entry["lang"]) == target:
+                if standardize_lang(entry["lang"], macro=True) == target:
                     score += 0.05
                 found[entry["uri"]] = (entry, score)
         for entry in self._read_db([own, *asked]):
@@ -244,7 +242,7 @@ class NewsMediaProvider(MediaProvider):
             return []
         try:
             title = (signals.title or "").strip()
-            target_langs = [standardize_lang_tag(lang)] if lang else []
+            target_langs = [standardize_lang(lang, macro=True)] if lang else []
             wants_news = signals.programme_format == ProgrammeFormat.NEWS
             if title:
                 scored = self._search_title(title, lang, region, wants_news)
