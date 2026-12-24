@@ -137,9 +137,11 @@ class NewsMediaProvider(MediaProvider):
             entry_langs = {standardize_lang(l, macro=True)
                            for l in entry.get("secondary_langs", [])}
             entry_langs.add(entry_lang)
-            if region and any(l.endswith(f"-{region.lower()}") for l in entry_langs):
+            if region and any(l.endswith(f"-{region.upper()}") for l in entry_langs):
                 score += 0.10
             if entry.get("is_default"):
+                score += 0.05
+            if entry_lang in target_langs:
                 score += 0.05
             return max(0.0, min(score, 1.0))
 
@@ -155,11 +157,20 @@ class NewsMediaProvider(MediaProvider):
                 score += 0.30
             else:
                 score -= 0.20
-        if region and any(l.endswith(f"-{region.lower()}") for l in entry_langs):
+        if region and any(l.endswith(f"-{region.upper()}") for l in entry_langs):
             score += 0.20
         if entry.get("is_default"):
             score += 0.10
         return max(0.0, min(score, 1.0))
+
+    def _deciding_region(self, region: Optional[str], lang: str) -> Optional[str]:
+        """``region``, or None when a feed has the language variant ``lang``.
+
+        The variant is the choice of the user, and the region can be the default
+        location of the configuration: en-GB gets the BBC also in the US.
+        """
+        own = any(standardize_lang(feeds, macro=True) == lang for feeds in self.archive)
+        return None if own else region
 
     def _asked_langs(self, title: str, lang: str) -> List[str]:
         """The languages of the feeds that ``title`` asks for: "news in spanish" -> es-ES."""
@@ -185,10 +196,9 @@ class NewsMediaProvider(MediaProvider):
         found: Dict[str, Tuple[dict, float]] = {}
         for target in asked or [own]:
             feeds = self._read_db([target], world_only=world) or self._read_db([target])
+            deciding = self._deciding_region(region, target)
             for entry in feeds if wants_news else []:
-                score = self._score("", entry, [target], region, base=base)
-                if standardize_lang(entry["lang"], macro=True) == target:
-                    score += 0.05
+                score = self._score("", entry, [target], deciding, base=base)
                 found[entry["uri"]] = (entry, score)
         for entry in self._read_db([own, *asked]):
             if self._name_score(title, entry) >= NAMED_FEED:
@@ -251,6 +261,8 @@ class NewsMediaProvider(MediaProvider):
             if title:
                 scored = self._search_title(title, lang, region, wants_news)
             else:
+                if target_langs:
+                    region = self._deciding_region(region, target_langs[0])
                 scored = [(entry, self._score("", entry, target_langs, region, base=BROWSE))
                           for entry in self._read_db(target_langs)]
 

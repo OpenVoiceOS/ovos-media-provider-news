@@ -12,6 +12,9 @@ and world-vs-local flag). It scores each feed against the query title, request
 language, and region, and returns
 [`mediavocab.Release`](https://github.com/TigreGotico/mediavocab) objects.
 
+The feeds of the user's own language variant come first: en-GB gets the BBC. The region
+decides only when no feed has that variant: en-IE gets the BBC in the UK.
+
 Feed URIs keep their original extractor prefix (`rss//…`, `news//…`,
 `youtube.channel.live//…`), so the OCP playback layer resolves them exactly as the
 deprecated skill did.
