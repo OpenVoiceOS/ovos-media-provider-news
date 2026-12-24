@@ -1,7 +1,7 @@
 # Python
 <!-- agent-hint
 covers: the search method of NewsMediaProvider, its arguments and its return values
-source: ovos_media_provider_news/__init__.py, test/test_spoken_requests.py
+source: ovos_media_provider_news/__init__.py, test/test_spoken_requests.py, test/test_region.py
 generated: no
 verify: python3 docs/check_examples.py
 see: requests.md, feeds.md
@@ -40,7 +40,7 @@ search(signals, lang="en-us", *, supported_playback_types=None,
 | :--- | :--- |
 | `signals` | The provider reads `medium`, `title` and `programme_format`. |
 | `lang` | The language of the request. It selects the words and the feeds. |
-| `region` | Does not change a score. |
+| `region` | The country code of the user, such as `GB`. It raises the feeds of that country when no feed has the exact language tag of the request. |
 | `supported_playback_types` | Not read. |
 | `blocked_genres` | Not read. |
 | `session_id` | Not read. |

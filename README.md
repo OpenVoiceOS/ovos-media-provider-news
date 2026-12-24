@@ -27,6 +27,8 @@ The catalog has 11 YouTube live streams. To play them, install the YouTube strea
 uv pip install --prerelease=allow ovos-ocp-youtube-plugin
 ```
 
+The stable release 0.0.6 does not accept `ovos-plugin-manager` 3, so the command allows prereleases.
+
 The French, Romanian and Russian catalogs each hold only one such stream.
 
 ## Configuration
@@ -49,10 +51,10 @@ The plugin needs no configuration. It has the entry point `news` in the group `o
 
 | Key | Default | Effect |
 | :--- | :--- | :--- |
-| `default_feed` | not set | The name of a catalog feed, in the same letter case. That feed gets a small score bonus. |
+| `default_feed` | not set | The name of a catalog feed, in the same letter case. That feed comes first for a news request in the main language of the device (`lang` in `mycroft.conf`), also when the feed is in another language. |
 | `enabled` | `true` | `false` stops the pipeline from loading this provider. |
 
-A top-level `media_providers` block also works, but only when the pipeline block has no `media_providers` key. A `default_feed` replaces the built-in default feed of every language. Read [the default feed](docs/requests.md#the-default-feed) before you set it.
+A top-level `media_providers` block also works, but only when the pipeline block has no `media_providers` key. In another language, `default_feed` has an effect only when the feed is in that language. A request that names a feed or a language goes before it, and a world news request reads only world feeds. Read [the default feed](docs/requests.md#the-default-feed) for the details.
 
 ## Example
 

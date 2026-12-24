@@ -1,7 +1,7 @@
 # Requests
 <!-- agent-hint
 covers: which requests get feeds, the scores, the language support and the limits
-source: ovos_media_provider_news/__init__.py, ovos_media_provider_news/locale/, ovos_media_provider_news/News.json, test/test_spoken_requests.py
+source: ovos_media_provider_news/__init__.py, ovos_media_provider_news/locale/, ovos_media_provider_news/News.json, test/test_spoken_requests.py, test/test_region.py
 generated: no
 verify: python3 docs/check_examples.py
 see: feeds.md, python.md
@@ -37,29 +37,33 @@ A news request gets every feed of the languages that the title names. When it na
 
 A world news request gets only the world feeds of the language. When the language has no world feed, it gets all the feeds of that language.
 
-Any other request gets a feed only when the title is the name of that feed, or almost the name, such as "NPR" or "sky news".
+Any other request gets a feed only when the title is one of the `aliases` of that feed in `News.json`, or almost the same, such as "NPR" or "sky news". A feed with an empty list of aliases takes its feed name. The feed name in the [catalog](feeds.md#catalog) is not always an alias. "NOS Nieuws" finds the feed `NOS`, but "NOS" does not.
 
 **A request without a title** gets all the feeds of the request language when the programme format is `NEWS` or the media type is `RADIO`. Otherwise it gets nothing. The OCP pipeline sends no title when a request names only the kind of media.
 
 ## Scores
 
-Each feed gets a `match_confidence` from 0.0 to 1.0. The results come in order of this score. Feeds with an equal score keep the order of the catalog.
+Each feed gets a `match_confidence` from 0.0 to 1.0. The results come in order of this score. Feeds of one language with an equal score keep the order of the catalog.
 
 | Case | Score |
 | :--- | :--- |
-| The title is the name of the feed (match 0.9 or more) | 0.95 |
+| The title is an alias of the feed (match 0.9 or more) | 0.95 |
 | News request that names a language or the world, or is only the news word | 0.75 |
 | Other news request | 0.60 |
 | No title | 0.50 |
 
-A feed gets 0.05 more when it is the default feed. In a news request with a title, a feed also gets 0.05 more when its language tag is exactly the tag that the request asks for. A name match stays at 0.95. A `RADIO` request with no title and no `NEWS` format gives each feed 0.50, and the default feeds still come first.
+A feed gets 0.05 more when it is the built-in default feed, or 0.14 more when it is the feed in `default_feed`. A feed also gets 0.05 more when its language tag is exactly the tag that the request asks for. A name match stays at 0.95. A `RADIO` request with no title and no `NEWS` format gives each feed 0.50, and the default feeds still come first.
+
+The region of the user counts when the catalog has no feed with the language tag that the request asks for. A feed then gets 0.10 more when the region in its tag is that region. An en-IE request with the region `GB` gets the BBC first.
 
 ## The default feed
 
-Some languages have a built-in default feed. [Feeds](feeds.md) lists them. The `default_feed` key replaces the built-in default of every language with one feed name.
+Some languages have a built-in default feed. [Feeds](feeds.md) lists them. The `default_feed` key sets your own first feed. When your feed is among the feeds of a request, no built-in default gets its bonus.
 
-- A default feed of another language has an effect only when the request reads that language.
-- A default feed of another variant can tie with the feeds of your variant. With `"default_feed": "BBC"`, an en-US "news in English" request gives Georgia Today (`GT`) first, not the BBC.
+- In the main language of the device (`lang` in `mycroft.conf`), your feed comes first for a news request. It can be in another language.
+- In another language, your feed has an effect only when it is in that language. Otherwise the built-in default of that language stays.
+- A request that names a feed or a language goes before `default_feed`. With `"default_feed": "BBC"`, an en-US "news in English" request gives Georgia Today (`GT`) first. See issue [#15](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/15).
+- A world news request reads only world feeds. Your feed has an effect there only when it is one of them.
 
 ## Name a language
 
@@ -86,7 +90,7 @@ A language name alone does not make a news request. The request also needs a new
 
 ## Languages
 
-"Feeds" counts the catalog feeds that a request in this language reads. The last column shows the first feed when the title is only the news word. A dash shows that the language has no news word. For a request without a title, read [Limits](#limits).
+"Feeds" counts the catalog feeds that a request in this language reads. The last column shows the first feed when the title is only the news word. A dash shows that the language has no news word.
 
 | Request language | Feeds | Word for "news" | Can name a language | First feed |
 | :--- | :--- | :--- | :--- | :--- |
@@ -115,15 +119,16 @@ A language name alone does not make a news request. The request also needs a new
 | ru-RU | 1 | not supported | no | - |
 | sv-SE | 1 | not supported | no | - |
 
-A language with feeds and no news word (ast-ES, fi-FI, ro-RO, ru-RU, sv-SE) gets its feeds when the pipeline sets the `NEWS` programme format. A language with no feeds gets results only when the request names a language that has feeds. In da-DK and eu-ES, that is possible. In kab, hi-IN, bn-IN and mwr, it is not.
+A language with feeds and no news word (ast-ES, fi-FI, ro-RO, ru-RU, sv-SE) gets its feeds when the pipeline sets the `NEWS` programme format. A language with no feeds gets results in two cases:
+
+- The request names a language that has feeds. This is possible in da-DK and eu-ES, and not in kab, hi-IN, bn-IN or mwr.
+- The language is the main language of the device and `default_feed` is set. A world news request is the exception.
 
 ## Limits
 
-- A feed name counts only when the title is almost the name itself. "bbc world news" gives no BBC feed. With the `NEWS` programme format, a de-DE "nachrichten auf englisch" gets German feeds. See issue [#15](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/15).
-- A feed name matches only the feeds of the request language and of the languages that the title names.
+- An alias counts only when the title is almost the alias itself. "bbc world news" gives no BBC feed. With the `NEWS` programme format, a de-DE "nachrichten auf englisch" gets German feeds. See issue [#15](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/15).
+- An alias matches only a feed of the request language or of a language that the title names.
 - In English, "world" alone makes a news request. An untyped request for "what a wonderful world" gets world news feeds.
-- A request without a title gives the same bonus to each English default feed. An en-GB or en-AU request gets NPR first. The OCP pipeline sends such a request when the user names only the kind of media.
-- The `region` argument does not change a score.
 
 ---
 [Home](index.md) · [Feeds →](feeds.md)
