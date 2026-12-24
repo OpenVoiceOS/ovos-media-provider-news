@@ -246,6 +246,7 @@
         "Euronews English"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronews/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -258,6 +259,7 @@
         "France24 English"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@France24_en/live",
+      "continuous": true,
       "image": "./res/images/FR24_EN.png",
       "world_news": true,
       "secondary_langs": [
@@ -270,6 +272,7 @@
         "Al Jazeera English"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@aljazeeraenglish/live",
+      "continuous": true,
       "image": "./res/images/AJ.png",
       "world_news": true,
       "secondary_langs": [
@@ -336,6 +339,7 @@
         "Portuguese Euronews"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewspt/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -351,6 +355,7 @@
         "German Euronews"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewsde/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -557,6 +562,7 @@
         "andalucia informacion"
       ],
       "uri": "https://rtva-live-radio.flumotion.com/rtva/rai.mp3",
+      "continuous": true,
       "image": "./res/images/RAndaluciaInfo.png",
       "secondary_langs": [
         "es"
@@ -578,6 +584,7 @@
         "Spanish Euronews"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewses/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -589,6 +596,7 @@
         "Sputnik"
       ],
       "uri": "https://icecast-rian.cdnvideo.ru/voicespa",
+      "continuous": true,
       "image": "./res/images/Sputnik.png",
       "world_news": true,
       "secondary_langs": [
@@ -601,6 +609,7 @@
         "Radio France Internationale"
       ],
       "uri": "https://rfienespagnol64k.ice.infomaniak.ch/rfienespagnol-64.mp3",
+      "continuous": true,
       "image": "./res/images/rfi_es.png",
       "world_news": true,
       "secondary_langs": [
@@ -612,6 +621,7 @@
         "CNN en Español"
       ],
       "uri": "https://tunein.cdnstream1.com/3517_96.aac/playlist.m3u8",
+      "continuous": true,
       "image": "./res/images/CNNes.png",
       "world_news": true,
       "secondary_langs": [
@@ -624,6 +634,7 @@
         "France24 Spanish"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@France24_es/live",
+      "continuous": true,
       "image": "./res/images/FR24_ES.png",
       "world_news": true,
       "secondary_langs": [
@@ -638,6 +649,7 @@
         "Catalunya Informació"
       ],
       "uri": "https://shoutcast.ccma.cat/ccma/catalunyainformacio.mp3",
+      "continuous": true,
       "alt_uris": [
         "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-informacio-hls/master.m3u8"
       ],
@@ -706,6 +718,7 @@
         "Italian Euronews"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewsit/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -730,6 +743,7 @@
         "Euronews Portugal"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewsfr/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -744,6 +758,7 @@
         "Euronews Romania"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewsro/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -759,6 +774,7 @@
         "Russian Euronews"
       ],
       "uri": "youtube.channel.live//https://www.youtube.com/@euronewsru/live",
+      "continuous": true,
       "image": "./res/images/EuroNews.png",
       "world_news": true,
       "secondary_langs": [
@@ -770,6 +786,7 @@
     "Radio Galega": {
       "aliases": [],
       "uri": "https://crtvg-radiogalega-hls.flumotion.cloud/playlist.m3u8",
+      "continuous": true,
       "image": "./res/images/RGalega.png",
       "secondary_langs": [
         "gl", "es"

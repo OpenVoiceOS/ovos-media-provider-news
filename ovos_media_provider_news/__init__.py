@@ -211,7 +211,8 @@ class NewsMediaProvider(MediaProvider):
             work=work,
             uri=entry.get("uri") or "",
             image=entry.get("image") or "",
-            stream_mode=StreamMode.LIVE,
+            stream_mode=(StreamMode.CONTINUOUS if entry.get("continuous")
+                         else StreamMode.ON_DEMAND),
             match_confidence=score,
             extra={k: v for k, v in {
                 "world_news": entry.get("world_news", False),
