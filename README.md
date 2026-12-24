@@ -12,6 +12,9 @@ and world-vs-local flag). It scores each feed against the query title, request
 language, and region, and returns
 [`mediavocab.Release`](https://github.com/TigreGotico/mediavocab) objects.
 
+The feeds of the user's own language variant come first: en-GB gets the BBC. The region
+decides only when no feed has that variant: en-IE gets the BBC in the UK.
+
 Feed URIs keep their original extractor prefix (`rss//…`, `news//…`,
 `youtube.channel.live//…`), so the OCP playback layer resolves them exactly as the
 deprecated skill did.
@@ -66,7 +69,7 @@ news = "ovos_media_provider_news:NewsMediaProvider"
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `default_feed` | *(per-language default)* | Feed name to boost as the user's preferred station. |
+| `default_feed` | *(per-language default)* | Feed for a news request in the main language of the device (`lang` in the OVOS configuration), also when the feed is in another language. A request in another language uses it only when the feed is in that language. A request that names a feed or a language goes before it. |
 
 ## Related projects
 

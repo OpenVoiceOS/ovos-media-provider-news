@@ -22,6 +22,7 @@ from os.path import dirname, join
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 from linguatag import closest_lang, standardize_lang
+from ovos_config import Configuration
 from ovos_utils.log import LOG
 from ovos_utils.parse import MatchStrategy, match_one
 
@@ -101,7 +102,6 @@ class NewsMediaProvider(MediaProvider):
             if target_langs:
                 if closest_lang(std_lang, target_langs) is None:
                     continue
-            default_feed = self.default_feed or LANG_DEFAULTS.get(lang)
             for feed, cfg in feeds.items():
                 if world_only and not cfg.get("world_news", False):
                     continue
@@ -110,8 +110,12 @@ class NewsMediaProvider(MediaProvider):
                 cfg = dict(cfg)
                 cfg["lang"] = std_lang
                 cfg["title"] = cfg.get("title") or feed
-                cfg["is_default"] = feed == default_feed
+                cfg["is_default"] = feed == LANG_DEFAULTS.get(lang)
+                cfg["is_chosen"] = feed == self.default_feed
                 entries.append(cfg)
+        if any(e["is_chosen"] for e in entries):
+            for entry in entries:
+                entry["is_default"] = False
         return entries
 
     @staticmethod
@@ -137,9 +141,14 @@ class NewsMediaProvider(MediaProvider):
             entry_langs = {standardize_lang(l, macro=True)
                            for l in entry.get("secondary_langs", [])}
             entry_langs.add(entry_lang)
-            if region and any(l.endswith(f"-{region.lower()}") for l in entry_langs):
+            if region and any(l.endswith(f"-{region.upper()}") for l in entry_langs):
                 score += 0.10
-            if entry.get("is_default"):
+            if entry.get("is_chosen"):
+                # more than the region or the language variant, less than NAMED
+                score += 0.14
+            elif entry.get("is_default"):
+                score += 0.05
+            if entry_lang in target_langs:
                 score += 0.05
             return max(0.0, min(score, 1.0))
 
@@ -155,11 +164,37 @@ class NewsMediaProvider(MediaProvider):
                 score += 0.30
             else:
                 score -= 0.20
-        if region and any(l.endswith(f"-{region.lower()}") for l in entry_langs):
+        if region and any(l.endswith(f"-{region.upper()}") for l in entry_langs):
             score += 0.20
-        if entry.get("is_default"):
+        if entry.get("is_chosen") or entry.get("is_default"):
             score += 0.10
         return max(0.0, min(score, 1.0))
+
+    def _deciding_region(self, region: Optional[str], lang: str) -> Optional[str]:
+        """``region``, or None when a feed has the language variant ``lang``.
+
+        The variant is the choice of the user, and the region can be the default
+        location of the configuration: en-GB gets the BBC also in the US.
+        """
+        own = any(standardize_lang(feeds, macro=True) == lang for feeds in self.archive)
+        return None if own else region
+
+    def _feeds(self, target_langs: List[str]) -> List[dict]:
+        """The feeds of the languages.
+
+        In the main language of the device they include the ``default_feed`` of
+        the user, also when that feed is in another language.
+        """
+        feeds = self._read_db(target_langs)
+        main = Configuration().get("lang", "en-US").split("-")[0].lower()
+        if (self.default_feed and any(l.split("-")[0].lower() == main for l in target_langs)
+                and not any(e["is_chosen"] for e in feeds)):
+            chosen = [e for e in self._read_db([]) if e["is_chosen"]][:1]
+            if chosen:
+                for entry in feeds:
+                    entry["is_default"] = False
+            feeds += chosen
+        return feeds
 
     def _asked_langs(self, title: str, lang: str) -> List[str]:
         """The languages of the feeds that ``title`` asks for: "news in spanish" -> es-ES."""
@@ -184,11 +219,16 @@ class NewsMediaProvider(MediaProvider):
 
         found: Dict[str, Tuple[dict, float]] = {}
         for target in asked or [own]:
-            feeds = self._read_db([target], world_only=world) or self._read_db([target])
+            if world or asked:
+                feeds = self._read_db([target], world_only=world) or self._read_db([target])
+            else:
+                feeds = self._feeds([target])
+            deciding = self._deciding_region(region, target)
             for entry in feeds if wants_news else []:
-                score = self._score("", entry, [target], region, base=base)
-                if standardize_lang(entry["lang"], macro=True) == target:
-                    score += 0.05
+                if asked and standardize_lang(entry["lang"], macro=True) != target:
+                    # "british news" is no request for the default feed in the US
+                    entry["is_default"] = entry["is_chosen"] = False
+                score = self._score("", entry, [target], deciding, base=base)
                 found[entry["uri"]] = (entry, score)
         for entry in self._read_db([own, *asked]):
             if self._name_score(title, entry) >= NAMED_FEED:
@@ -251,8 +291,10 @@ class NewsMediaProvider(MediaProvider):
             if title:
                 scored = self._search_title(title, lang, region, wants_news)
             else:
+                if target_langs:
+                    region = self._deciding_region(region, target_langs[0])
                 scored = [(entry, self._score("", entry, target_langs, region, base=BROWSE))
-                          for entry in self._read_db(target_langs)]
+                          for entry in self._feeds(target_langs)]
 
             scored.sort(key=lambda s: s[1], reverse=True)
             if not title and not wants_news:
