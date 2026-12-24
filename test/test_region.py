@@ -79,6 +79,10 @@ def test_the_default_feed_of_the_user(main_lang, main, lang, region, chosen, fee
     ("en-US", "news in spanish", "BBC", "RNE"),
     ("es-ES", "noticias en español", "BBC", "RNE"),
     ("en-US", "british news", "NPR", "BBC"),
+    ("en-US", "american news", "BBC", "NPR"),
+    ("en-US", "news in english", "BBC", "NPR"),
+    ("es-ES", "noticias en inglés", "BBC", "NPR"),
+    ("en-US", "american news", "FOX", "FOX"),
 ])
 def test_a_request_goes_before_the_default_feed(main_lang, lang, title, chosen, feed):
     main_lang(lang)

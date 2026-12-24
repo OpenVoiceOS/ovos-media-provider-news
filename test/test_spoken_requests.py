@@ -23,6 +23,9 @@ def ask(title, lang, news=True):
     ("es-ES", "noticias en portugués", "pt-PT", "RTP"),
     ("fr-FR", "nouvelles espagnoles", "es-ES", "RNE"),
     ("de-DE", "die nachrichten aus portugal", "pt-PT", "RTP"),
+    ("de-DE", "nachrichten auf englisch", "en-US", "NPR"),
+    ("de-DE", "spanische nachrichten", "es-ES", "RNE"),
+    ("de-DE", "nachrichten", "de-DE", "DLF - Die Nachrichten"),
     ("gl-ES", "novas en catalán", "ca-ES", "CCMA"),
     ("eu-ES", "katalan berriak", "ca-ES", "CCMA"),
 ])
@@ -43,10 +46,15 @@ def test_world_news(lang, title):
 
 @pytest.mark.parametrize("title,feed", [
     ("npr news", "NPR"), ("bbc news", "BBC"), ("france 24", "France24"), ("sky news", "SN"),
+    ("play bbc news", "BBC"), ("bbc world news", "BBC"), ("news from the bbc", "BBC"),
 ])
 def test_named_feed_ranks_first(title, feed):
     for news in (True, False):
         assert ask(title, "en-US", news)[0][1] == feed
+
+
+def test_a_name_that_is_an_ordinary_word_names_no_feed():
+    assert ask("zeit für die nachrichten", "de-DE")[0][1] == "DLF - Die Nachrichten"
 
 
 @pytest.mark.parametrize("title", [
