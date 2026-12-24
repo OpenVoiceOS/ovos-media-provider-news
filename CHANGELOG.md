@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.1a12](https://github.com/OpenVoiceOS/ovos-media-provider-news/tree/0.0.1a12) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-provider-news/compare/0.0.1a11...0.0.1a12)
+
+**Merged pull requests:**
+
+- fix: mark a news episode as on demand and a news channel as continuous [\#13](https://github.com/OpenVoiceOS/ovos-media-provider-news/pull/13) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a11](https://github.com/OpenVoiceOS/ovos-media-provider-news/tree/0.0.1a11) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-provider-news/compare/0.0.1a10...0.0.1a11)
