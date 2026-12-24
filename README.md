@@ -1,79 +1,90 @@
 # ovos-media-provider-news
+<!-- agent-hint
+covers: what the news media provider does, how to install and configure it, and one search from Python
+source: ovos_media_provider_news/__init__.py, ovos_media_provider_news/News.json, pyproject.toml, test/test_spoken_requests.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md
+-->
 
-This is an OVOS **MediaProvider** plugin for broadcast news feeds. It replaces the
-deprecated OCP search skill [`ovos-skill-news`](https://github.com/OpenVoiceOS/ovos-skill-news).
+This [OpenVoiceOS](https://github.com/OpenVoiceOS) media provider plugin finds news feeds for a spoken request. The [OCP pipeline](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) loads it and searches its catalog of 70 feeds. It replaces the [ovos-skill-news](https://github.com/OpenVoiceOS/ovos-skill-news) skill.
 
-The deprecated skill broadcast `ovos.common_play.query` over the bus and waited for
-skills to answer. The OCP pipeline now loads MediaProvider plugins in-process, gates
-them by routing, and calls `search()` directly.
-
-This plugin ships a curated `News.json` catalog (feed name, uri, aliases, language,
-and world-vs-local flag). It scores each feed against the query title, request
-language, and region, and returns
-[`mediavocab.Release`](https://github.com/TigreGotico/mediavocab) objects.
-
-Feed URIs keep their original extractor prefix (`rss//…`, `news//…`,
-`youtube.channel.live//…`), so the OCP playback layer resolves them exactly as the
-deprecated skill did.
+A request can name the language of the news: "news in spanish" (en-US), "notícias em espanhol" (pt-PT), "nouvelles espagnoles" (fr-FR). [Requests](docs/requests.md) lists the languages and the rules.
 
 ## Install
 
 ```bash
-pip install ovos-media-provider-news
+uv pip install --prerelease=allow ovos-media-provider-news
 ```
 
-## Usage
+Each release of this package is an alpha release, so `--prerelease=allow` is necessary. Run the command in the environment that runs OpenVoiceOS, then restart OpenVoiceOS. The feeds need an internet connection.
 
-The OCP pipeline discovers the plugin through its entry point and calls `search()`
-with the parsed query signals:
+The pipeline must be `ovos-ocp-pipeline-plugin` 1.3.0a1 or later. The stable release 1.1.18 does not load media providers.
 
-```python
-from ovos_media_provider_news import NewsMediaProvider
-from mediavocab import Signals
+The catalog has 11 YouTube live streams. To play them, install the YouTube stream extractor, which this package does not install:
 
-provider = NewsMediaProvider()
-results = provider.search(Signals(title="play the news"), lang="en-us")
+```bash
+uv pip install --prerelease=allow ovos-ocp-youtube-plugin
 ```
 
-A bare NEWS request with no title browses the catalog, and each language's default
-feed floats to the top. The call returns an empty list on failure.
-
-A request that asks for news gets the feeds of the language that it names, or of the
-request language: "news in spanish" and "noticias" both find RNE. "World news" gets
-only the world feeds of that language. A request that does not ask for news gets a feed
-only when it names one, such as "NPR". The words for "news", "world news" and the
-languages are in `locale/`, in 11 languages.
-
-A request asks for news when `signals.programme_format` is `NEWS` or when its title has
-one of those words.
-
-## Routing
-
-| Axis | Value |
-|------|-------|
-| `media` | `NEWS` |
-| `playback_type` | `AUDIO` |
-| `genre_filter` | *(none)* |
-
-## Entry point
-
-```toml
-[project.entry-points."opm.media.provider"]
-news = "ovos_media_provider_news:NewsMediaProvider"
-```
+The French, Romanian and Russian catalogs each hold only one such stream.
 
 ## Configuration
 
-| Key | Default | Description |
-|-----|---------|-------------|
-| `default_feed` | *(per-language default)* | Feed name to boost as the user's preferred station. |
+The plugin needs no configuration. It has the entry point `news` in the group `opm.media.provider`, and the pipeline loads it when it is installed. To set a key, add this to `mycroft.conf`:
 
-## Related projects
+```json
+{
+  "intents": {
+    "ovos-ocp-pipeline-plugin": {
+      "media_providers": {
+        "news": {
+          "default_feed": "FOX"
+        }
+      }
+    }
+  }
+}
+```
 
-- [OpenVoiceOS/ovos-plugin-manager](https://github.com/OpenVoiceOS/ovos-plugin-manager) loads and routes MediaProvider plugins for the OCP pipeline.
-- [OpenVoiceOS/ovos-skill-news](https://github.com/OpenVoiceOS/ovos-skill-news) is the deprecated skill this plugin replaces.
-- [TigreGotico/mediavocab](https://github.com/TigreGotico/mediavocab) defines the `Release` and `Signals` objects this plugin returns and consumes.
+| Key | Default | Effect |
+| :--- | :--- | :--- |
+| `default_feed` | not set | The name of a catalog feed, in the same letter case. That feed gets a small score bonus. |
+| `enabled` | `true` | `false` stops the pipeline from loading this provider. |
+
+A top-level `media_providers` block also works, but only when the pipeline block has no `media_providers` key. A `default_feed` replaces the built-in default feed of every language. Read [the default feed](docs/requests.md#the-default-feed) before you set it.
+
+## Example
+
+```python
+from mediavocab import MediaType, ProgrammeFormat, Signals
+from ovos_media_provider_news import NewsMediaProvider
+
+signals = Signals(title="news in spanish", medium=MediaType.RADIO,
+                  programme_format=ProgrammeFormat.NEWS)
+best = NewsMediaProvider().search(signals, lang="en-US")[0]
+print(best.extra["lang"], best.work.title)
+```
+
+```
+es-ES RNE
+```
+
+The search reads only the bundled catalog, so this example needs no network.
+
+## Documentation
+
+| Page | What you get there |
+| :--- | :--- |
+| [Requests](docs/requests.md) | which feeds a request gets, the scores, the languages and the limits |
+| [Feeds](docs/feeds.md) | the catalog by language, the stream types and the fields of a feed |
+| [Python](docs/python.md) | the `search` method, its arguments and the objects that it returns |
+| [OVOS technical manual: Music and Radio](https://openvoiceos.github.io/beta-technical-manual/skill-examples-media/) | the media providers that OpenVoiceOS uses for music, radio and news |
+
+## Credits
+
+The feed catalog and the matching logic come from [ovos-skill-news](https://github.com/OpenVoiceOS/ovos-skill-news). The results are [mediavocab](https://github.com/TigreGotico/mediavocab) `Release` objects.
 
 ## License
 
-Apache-2.0
+Apache-2.0. See [LICENSE](LICENSE).
