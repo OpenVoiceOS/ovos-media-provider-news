@@ -69,7 +69,7 @@ news = "ovos_media_provider_news:NewsMediaProvider"
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `default_feed` | *(per-language default)* | Feed that a news request plays, in any language. A request that names a feed or a language goes before it. |
+| `default_feed` | *(per-language default)* | Feed for a news request in the main language of the device (`lang` in the OVOS configuration), also when the feed is in another language. A request in another language uses it only when the feed is in that language. A request that names a feed or a language goes before it. |
 
 ## Related projects
 

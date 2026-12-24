@@ -38,27 +38,50 @@ def test_first_feed(lang, region, feed, decides, title):
     assert first.work.title == _titles(provider)[feed], decides
 
 
-@pytest.mark.parametrize("title", ["news", ""])
-@pytest.mark.parametrize("lang, region, chosen", [
-    ("en-US", "US", "BBC"),
-    ("en-US", None, "FOX"),
-    ("en-GB", "US", "NPR"),
-    ("en-IE", "GB", "ABC"),
-    ("en-US", "US", "RTP"),  # a feed in another language
-])
-def test_the_default_feed_of_the_user_goes_first(lang, region, chosen, title):
-    provider = NewsMediaProvider({"default_feed": chosen})
-    signals = Signals(title=title, programme_format=ProgrammeFormat.NEWS)
-    first = provider.search(signals, lang=lang, region=region)[0]
-    assert first.work.title == _titles(provider)[chosen]
+@pytest.fixture
+def main_lang(monkeypatch):
+    """Set the main language of the device."""
+    def set_lang(lang):
+        monkeypatch.setattr("ovos_media_provider_news.Configuration",
+                            lambda: {"lang": lang}, raising=False)
+    return set_lang
 
 
-@pytest.mark.parametrize("title, chosen, feed", [
-    ("NPR", "BBC", "NPR"),
-    ("news in spanish", "BBC", "RNE"),
-    ("british news", "NPR", "BBC"),
+@pytest.mark.parametrize("has_title", [True, False])
+@pytest.mark.parametrize("main, lang, region, chosen, feed", [
+    # the request is in the main language
+    ("en-US", "en-US", "US", "BBC", "BBC"),
+    ("en-US", "en-GB", "US", "BBC", "BBC"),
+    ("en-US", "en-US", None, "FOX", "FOX"),
+    ("en-GB", "en-GB", "US", "NPR", "NPR"),
+    ("en-IE", "en-IE", "GB", "ABC", "ABC"),
+    ("en-IE", "en-IE", "GB", "RTP", "RTP"),
+    ("pt-PT", "pt-PT", "PT", "BBC", "BBC"),
+    ("pl-PL", "pl-PL", "PL", "BBC", "BBC"),
+    # the request is in another language
+    ("en-US", "es-ES", "US", "BBC", "RNE"),
+    ("en-US", "es-ES", "ES", "SER", "SER"),
+    ("en-US", "pt-PT", "US", "BBC", "RTP"),
+    ("en-US", "pl-PL", "US", "BBC", None),
+    ("pt-PT", "en-US", "PT", "BBC", "BBC"),
 ])
-def test_a_request_goes_before_the_default_feed(title, chosen, feed):
+def test_the_default_feed_of_the_user(main_lang, main, lang, region, chosen, feed, has_title):
+    main_lang(main)
     provider = NewsMediaProvider({"default_feed": chosen})
-    first = provider.search(Signals(title=title), lang="en-US")[0]
+    news = {"en": "news", "pt": "notícias", "es": "noticias", "pl": "news"}[lang[:2]]
+    signals = Signals(title=news if has_title else "", programme_format=ProgrammeFormat.NEWS)
+    titles = [r.work.title for r in provider.search(signals, lang=lang, region=region)]
+    assert titles[:1] == ([_titles(provider)[feed]] if feed else [])
+
+
+@pytest.mark.parametrize("lang, title, chosen, feed", [
+    ("en-US", "NPR", "BBC", "NPR"),
+    ("en-US", "news in spanish", "BBC", "RNE"),
+    ("es-ES", "noticias en español", "BBC", "RNE"),
+    ("en-US", "british news", "NPR", "BBC"),
+])
+def test_a_request_goes_before_the_default_feed(main_lang, lang, title, chosen, feed):
+    main_lang(lang)
+    provider = NewsMediaProvider({"default_feed": chosen})
+    first = provider.search(Signals(title=title), lang=lang)[0]
     assert first.work.title == _titles(provider)[feed]
