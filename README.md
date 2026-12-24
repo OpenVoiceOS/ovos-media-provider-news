@@ -69,7 +69,7 @@ news = "ovos_media_provider_news:NewsMediaProvider"
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `default_feed` | *(per-language default)* | Feed name to boost as the user's preferred station. |
+| `default_feed` | *(per-language default)* | Feed that a news request plays, in any language. A request that names a feed or a language goes before it. |
 
 ## Related projects
 

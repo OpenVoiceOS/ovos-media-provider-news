@@ -36,3 +36,29 @@ def test_first_feed(lang, region, feed, decides, title):
     signals = Signals(title=title, programme_format=ProgrammeFormat.NEWS)
     first = provider.search(signals, lang=lang, region=region)[0]
     assert first.work.title == _titles(provider)[feed], decides
+
+
+@pytest.mark.parametrize("title", ["news", ""])
+@pytest.mark.parametrize("lang, region, chosen", [
+    ("en-US", "US", "BBC"),
+    ("en-US", None, "FOX"),
+    ("en-GB", "US", "NPR"),
+    ("en-IE", "GB", "ABC"),
+    ("en-US", "US", "RTP"),  # a feed in another language
+])
+def test_the_default_feed_of_the_user_goes_first(lang, region, chosen, title):
+    provider = NewsMediaProvider({"default_feed": chosen})
+    signals = Signals(title=title, programme_format=ProgrammeFormat.NEWS)
+    first = provider.search(signals, lang=lang, region=region)[0]
+    assert first.work.title == _titles(provider)[chosen]
+
+
+@pytest.mark.parametrize("title, chosen, feed", [
+    ("NPR", "BBC", "NPR"),
+    ("news in spanish", "BBC", "RNE"),
+    ("british news", "NPR", "BBC"),
+])
+def test_a_request_goes_before_the_default_feed(title, chosen, feed):
+    provider = NewsMediaProvider({"default_feed": chosen})
+    first = provider.search(Signals(title=title), lang="en-US")[0]
+    assert first.work.title == _titles(provider)[feed]
