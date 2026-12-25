@@ -37,7 +37,7 @@ A news request gets every feed of the languages that the title names. When it na
 
 A world news request gets only the world feeds of the language. When the language has no world feed, it gets all the feeds of that language.
 
-Any other request gets a feed only when the title is one of the `aliases` of that feed in `News.json`, or almost the same, such as "NPR" or "sky news". A feed with an empty list of aliases takes its feed name. The feed name in the [catalog](feeds.md#catalog) is not always an alias. "NOS Nieuws" finds the feed `NOS`, but "NOS" does not.
+Any other request gets a feed only when the title is one of the `aliases` of that feed in `News.json`, or almost the same, such as "NPR" or "BBC". A feed with an empty list of aliases takes its feed name. The feed name in the [catalog](feeds.md#catalog) is not always an alias. "NOS Nieuws" finds the feed `NOS`, but "NOS" does not.
 
 **A request without a title** gets all the feeds of the request language when the programme format is `NEWS` or the media type is `RADIO`. Otherwise it gets nothing. The OCP pipeline sends no title when a request names only the kind of media.
 
@@ -52,7 +52,7 @@ Each feed gets a `match_confidence` from 0.0 to 1.0. The results come in order o
 | Other news request | 0.60 |
 | No title | 0.50 |
 
-A feed gets 0.05 more when it is the built-in default feed, or 0.14 more when it is the feed in `default_feed`. A feed also gets 0.05 more when its language tag is exactly the tag that the request asks for. A name match stays at 0.95. A `RADIO` request with no title and no `NEWS` format gives each feed 0.50, and the default feeds still come first.
+A feed gets 0.05 more when it is the built-in default feed, or 0.14 more when it is the feed in `default_feed`. When the request names a language, a feed with another language tag gets neither bonus. A feed also gets 0.05 more when its language tag is exactly the tag that the request asks for. A name match stays at 0.95. A `RADIO` request with no title and no `NEWS` format gives each feed 0.50. The feeds keep the order that they have for a news request without a title.
 
 The region of the user counts when the catalog has no feed with the language tag that the request asks for. A feed then gets 0.10 more when the region in its tag is that region. An en-IE request with the region `GB` gets the BBC first.
 
@@ -63,7 +63,7 @@ Some languages have a built-in default feed. [Feeds](feeds.md) lists them. The `
 - In the main language of the device (`lang` in `mycroft.conf`), your feed comes first for a news request. It can be in another language.
 - In another language, your feed has an effect only when it is in that language. Otherwise the built-in default of that language stays.
 - A request that names a feed or a language goes before `default_feed`. With `"default_feed": "BBC"`, an en-US "news in English" request gives Georgia Today (`GT`) first. See issue [#15](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/15).
-- A world news request reads only world feeds. Your feed has an effect there only when it is one of them.
+- A world news request reads only world feeds when the language has them, and otherwise all the feeds of that language. Your feed has an effect only when it is one of those feeds.
 
 ## Name a language
 
