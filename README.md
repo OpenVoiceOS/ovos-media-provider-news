@@ -17,7 +17,7 @@ A request can name the language of the news: "news in spanish" (en-US), "notíci
 uv pip install --prerelease=allow ovos-media-provider-news
 ```
 
-Each release of this package is an alpha release, so `--prerelease=allow` is necessary. Run the command in the environment that runs OpenVoiceOS, then restart OpenVoiceOS. The feeds need an internet connection.
+This package needs `ovos-plugin-manager` 2.8.0a1 or later, which is a prerelease, so `--prerelease=allow` is necessary. Run the command in the environment that runs OpenVoiceOS, then restart OpenVoiceOS. The feeds need an internet connection.
 
 The pipeline must be `ovos-ocp-pipeline-plugin` 1.3.0a1 or later. The stable release 1.1.18 does not load media providers.
 

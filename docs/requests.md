@@ -127,8 +127,8 @@ A language with feeds and no news word (ast-ES, fi-FI, ro-RO, ru-RU, sv-SE) gets
 ## Limits
 
 - An alias counts only when the title is almost the alias itself. "bbc world news" gives no BBC feed. With the `NEWS` programme format, a de-DE "nachrichten auf englisch" gets German feeds. See issue [#15](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/15).
-- An alias matches only a feed of the request language or of a language that the title names.
-- In English, "world" alone makes a news request. An untyped request for "what a wonderful world" gets world news feeds.
+- An alias matches only a feed of the request language or of a language that the title names. See issue [#18](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/18).
+- In English, "world" alone makes a news request. An untyped request for "what a wonderful world" gets world news feeds. See issue [#17](https://github.com/OpenVoiceOS/ovos-media-provider-news/issues/17).
 
 ---
 [Home](index.md) · [Feeds →](feeds.md)
